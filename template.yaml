@@ -1,0 +1,62 @@
+Transform: AWS::Serverless-2016-10-31
+Parameters:
+  AdotLayerArn:
+    Type: String
+    Description: Regional AWSOpenTelemetryDistroJs layer ARN including version
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Handler: index.handler
+    Timeout: 20
+    MemorySize: 512
+    Tracing: Active
+    Environment:
+      Variables:
+        BUCKET: !Ref Bucket
+Resources:
+  Bucket:
+    Type: AWS::S3::Bucket
+  Before:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: before/
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: s3:ListBucket
+              Resource: !GetAtt Bucket.Arn
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub '${Bucket.Arn}/missing.txt'
+  BeforeLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${Before}'
+      RetentionInDays: 3
+  After:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: after/
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: s3:ListBucket
+              Resource: !GetAtt Bucket.Arn
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub '${Bucket.Arn}/missing.txt'
+      Layers:
+        - !Ref AdotLayerArn
+      Environment:
+        Variables:
+          # Load the AWS-managed OpenTelemetry SDK before the handler.
+          AWS_LAMBDA_EXEC_WRAPPER: /opt/otel-instrument
+          # Keep this example focused on traces.
+          OTEL_AWS_APPLICATION_SIGNALS_ENABLED: 'false'
+          OTEL_METRICS_EXPORTER: none
+          OTEL_LOGS_EXPORTER: none
+  AfterLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${After}'
+      RetentionInDays: 3

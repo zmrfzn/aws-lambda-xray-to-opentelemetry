@@ -1,0 +1,3 @@
+# Lambda tracing comparison
+Keep the S3 operations identical in before/ and after/. Keep X-Ray SDK dependencies in before/ only. The ADOT layer owns SDK registration in after/. Comment each instrumentation change. Preserve active tracing and the scenario search. Keep the example traces only.
+Run npm ci --ignore-scripts in each folder, then node --test test.js from the root. Update lockfiles with dependency changes. Exclude node_modules, .aws-sam, samconfig.toml and credentials from archives. Local tests mock S3 and tracing. Never deploy, invoke AWS, delete a stack or publish without the owner's explicit permission.
